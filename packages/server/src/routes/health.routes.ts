@@ -6,7 +6,7 @@ import { APP_VERSION } from "@marinara-engine/shared";
 import { isBasicAuthSatisfied } from "../middleware/basic-auth.js";
 import { isAndroidLocalAuthSatisfied } from "../middleware/android-local-auth.js";
 import { HEALTH_RATE_LIMIT } from "../middleware/rate-limit.js";
-import { getBuildCommit, getBuildLabel } from "../config/build-info.js";
+import { getBuildCommit, getBuildLabel, getForkInfo } from "../config/build-info.js";
 import { getWakeLockStatus } from "../config/runtime-config.js";
 import { buildStorageHealthSection } from "../lib/runtime-diagnostics.js";
 import { getLastFreeze } from "../lib/freeze-detector.js";
@@ -65,6 +65,9 @@ export function registerHealthRoute(app: FastifyInstance) {
       version: APP_VERSION,
       commit,
       build: getBuildLabel(),
+      // `null` on a stock checkout; set when this build carries local commits
+      // on top of an upstream ref, so support tickets can name the fork base.
+      fork: getForkInfo(),
       serverOs: SERVER_OS,
       ...(memory ? { memory } : {}),
       // Termux background-reliability telemetry (#5655/#5656): the launcher

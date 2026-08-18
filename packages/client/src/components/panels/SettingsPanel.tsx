@@ -262,8 +262,11 @@ import { getClientRuntimeDiagnostics } from "../../lib/client-runtime-diagnostic
 import {
   detectBrowserGpu,
   formatSupportDiagnostics,
+  formatForkBaseBuild,
+  formatForkSummary,
   resolveClientOs,
   type SupportDiagnostics,
+  type SupportDiagnosticsFork,
 } from "../../lib/support-diagnostics";
 import { showConfirmDialog } from "../../lib/app-dialogs";
 import { describeChatImportNotes, type STChatImportNote } from "../../lib/st-import-report";
@@ -7240,6 +7243,7 @@ function AdvancedSettings() {
     version: string;
     commit: string | null;
     build: string;
+    fork: SupportDiagnosticsFork | null;
     serverOs: string;
     memory: {
       heapUsedMiB: number;
@@ -7312,6 +7316,7 @@ function AdvancedSettings() {
       version: health.data?.version ?? APP_VERSION,
       build: health.data?.build ?? APP_VERSION,
       commit: health.data?.commit ?? null,
+      fork: health.data?.fork ?? null,
       serverOs: health.data?.serverOs ?? "",
       serverMemory: health.data?.memory,
       wakeLock: health.data?.wakeLock ?? null,
@@ -7494,6 +7499,8 @@ function AdvancedSettings() {
   const currentBuildLabel = currentCommit
     ? t("ui.panels.advancedsettings.buildCommit", { commit: currentCommit.slice(0, 7) })
     : t("ui.panels.advancedsettings.buildUnavailable");
+  const forkInfo = health.data?.fork ?? null;
+  const forkBaseBuildLabel = forkInfo ? formatForkBaseBuild(forkInfo) : null;
   const commitsBehind = updateCheck.data?.commitsBehind ?? 0;
   const installType = updateCheck.data?.installType ?? "standalone";
   // The check names the app too, for when the channel could not be read.
@@ -7721,6 +7728,17 @@ function AdvancedSettings() {
               )}
               {!serverIsDesktopApp && updateCheck.data?.channelDelisted && updateCheck.data.currentBranch && (
                 <span>{localizeUi("settings.updates.delisted", { branch: updateCheck.data.currentBranch })}</span>
+              )}
+              {forkInfo && (
+                <>
+                  <span>
+                    {localizeUi("ui.panels.advancedsettings.fork")} {formatForkSummary(forkInfo)}
+                  </span>
+                  <span>
+                    {localizeUi("ui.panels.advancedsettings.upstreamBase")}{" "}
+                    {forkBaseBuildLabel ?? localizeUi("ui.panels.advancedsettings.upstreamBaseUnavailable")}
+                  </span>
+                </>
               )}
               <a
                 href="https://marinaraengine.net/privacy-policy/"
