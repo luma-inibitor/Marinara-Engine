@@ -192,6 +192,7 @@ const BACKGROUND_CROSSFADE_MS = 700;
 function WeatherEffectsConnected({ paused, backgroundBlurPx }: { paused: boolean; backgroundBlurPx: number }) {
   const weather = useGameStateStore((s) => s.current?.weather ?? null);
   const timeOfDay = useGameStateStore((s) => s.current?.time ?? null);
+  const worldDate = useGameStateStore((s) => s.current?.date ?? null);
   const location = useGameStateStore((s) => s.current?.location ?? null);
   const chatId = useChatStore((s) => s.activeChat?.id ?? null);
   const chatMetadata = useChatStore((s) => s.activeChat?.metadata);
@@ -215,6 +216,7 @@ function WeatherEffectsConnected({ paused, backgroundBlurPx }: { paused: boolean
       <WeatherEffects
         weather={weather}
         timeOfDay={timeOfDay}
+        worldDate={worldDate}
         paused={paused}
         shelter={shelter}
         paintedWeather={paintedWeather}
