@@ -250,6 +250,20 @@ import {
 import { setTapTimingsEnabled, useTapTimingsEnabled } from "../layout/TapTimings";
 import { Spinner } from "@/components/ui/Spinner";
 import { Checkbox } from "@/components/ui/Checkbox";
+import { WEATHER_TUNING_RANGES, type WeatherEffectTuning } from "../../lib/weather-renderer";
+
+const WEATHER_TUNING_KNOBS: ReadonlyArray<{ key: keyof WeatherEffectTuning }> = [
+  { key: "sky" },
+  { key: "wind" },
+  { key: "cloudDensity" },
+  { key: "godRays" },
+  { key: "rainAmount" },
+  { key: "rainSpeed" },
+  { key: "snowAmount" },
+  { key: "snowGravity" },
+  { key: "snowFlutter" },
+  { key: "snowSize" },
+];
 
 type CustomFontFace = {
   filename: string;
@@ -3556,6 +3570,9 @@ function AppearanceSettings() {
   const setConversationMessageBoxWidthPercent = useUIStore((s) => s.setConversationMessageBoxWidthPercent);
   const weatherEffects = useUIStore((s) => s.weatherEffects);
   const setWeatherEffects = useUIStore((s) => s.setWeatherEffects);
+  const weatherTuning = useUIStore((s) => s.weatherTuning);
+  const setWeatherTuning = useUIStore((s) => s.setWeatherTuning);
+  const resetWeatherTuning = useUIStore((s) => s.resetWeatherTuning);
   const chatFontColor = useUIStore((s) => s.chatFontColor);
   const setChatFontColor = useUIStore((s) => s.setChatFontColor);
   const defaultDialogueColor = useUIStore((s) => s.defaultDialogueColor);
@@ -4429,6 +4446,42 @@ function AppearanceSettings() {
           checked={weatherEffects}
           onChange={setWeatherEffects}
         />
+        {weatherEffects && (
+          <div className="mt-3 flex flex-col gap-2">
+            <div className="flex items-center justify-between">
+              <span className="inline-flex items-center gap-1 text-xs font-medium">
+                {localizeUi("settings.controls.weatherTuning.title")}
+                <HelpTooltip text={localizeUi("settings.controls.weatherTuning.help")} />
+              </span>
+              <button type="button" onClick={resetWeatherTuning} className={SETTINGS_BUTTON_CLASS}>
+                {localizeUi("settings.controls.weatherTuning.reset")}
+              </button>
+            </div>
+            <div className="grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2">
+              {WEATHER_TUNING_KNOBS.map((knob) => (
+                <label key={knob.key} className="flex min-w-0 flex-col gap-1">
+                  <span className="text-[0.6875rem] font-medium text-[var(--foreground)]">
+                    {localizeUi(`settings.controls.weatherTuning.${knob.key}`)}
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="range"
+                      min={WEATHER_TUNING_RANGES[knob.key][0]}
+                      max={WEATHER_TUNING_RANGES[knob.key][1]}
+                      step={0.05}
+                      value={weatherTuning[knob.key]}
+                      onChange={(e) => setWeatherTuning({ [knob.key]: Number(e.target.value) })}
+                      className="min-w-0 flex-1 accent-[var(--primary)]"
+                    />
+                    <span className="w-12 text-right text-xs tabular-nums text-[var(--muted-foreground)]">
+                      {Math.round(weatherTuning[knob.key] * 100)}%
+                    </span>
+                  </div>
+                </label>
+              ))}
+            </div>
+          </div>
+        )}
       </SettingsSection>
       <SettingsSection
         title={localizeUi("settings.controls.backgroundGeneration.label")}
