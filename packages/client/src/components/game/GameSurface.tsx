@@ -14500,7 +14500,7 @@ function GameSurfaceComponent({
                           paintedWeather={gamePaintedWeather}
                           paintedTime={gamePaintedTime}
                           windowMask={gameWindowMask}
-                          paused={isStreaming || scenePreparing || sceneAnalysis.isPending || agentsProcessing}
+                          paused={sceneAnalysis.isPending}
                         />
                       </div>
                     )}
