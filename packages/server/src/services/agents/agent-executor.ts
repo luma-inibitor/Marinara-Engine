@@ -92,12 +92,13 @@ import { collectExternalLocalMusicTracks, normalizeExternalMusicFolder } from ".
 import { messageTextWithImagesForLog } from "../../lib/log-redaction.js";
 import { failureLevel } from "../../lib/log-context.js";
 import { repairJsonText } from "../../lib/json-repair.js";
+import { appendRequestLog } from "../telemetry/request-telemetry.js";
 import { LOCAL_SIDECAR_MODEL } from "../llm/local-sidecar.js";
 import { normalizeGemma4Delimiters } from "../llm/textual-tool-call-parser.js";
 import { wrapContent } from "../prompt/format-engine.js";
 import { sanitizePromptLeaf } from "../prompt/prompt-escaping.js";
 import { settleAgentJobsWithConcurrencyLimit } from "./agent-concurrency.js";
-import { completeAgentCall, emitAgentDebug } from "./agent-progress.js";
+import { completeAgentCall, emitAgentDebug as emitAgentDebugEvent } from "./agent-progress.js";
 import { replyUnfinished } from "../generation/empty-response-reason.js";
 import { showRoleplayMasks, showRoleplayMasksIn, withRoleplayMaskLine } from "../generation/roleplay-commands.js";
 import { normalizeCyoaChoiceOutput } from "./cyoa-choice-normalization.js";
@@ -825,6 +826,27 @@ function debugUsage(usage?: LLMUsage): Partial<AgentCallDebugEvent> {
     fields.reasoningTokens = usage.completionReasoningTokens;
   }
   return fields;
+}
+
+/**
+ * Logs each answered or failed call as one telemetry row. This is not in agent-progress, whose own error event for a
+ * call that failed while thinking comes before the executor's and would count the call twice.
+ */
+function emitAgentDebug(context: AgentContext, event: AgentCallDebugEvent): void {
+  if (event.stage === "response" || event.stage === "retry_response" || event.stage === "error") {
+    void appendRequestLog({
+      ts: new Date(Date.now() - (event.durationMs ?? 0)).toISOString(),
+      chatId: context.chatId,
+      kind: "agent",
+      agentType: event.agentType,
+      model: event.model,
+      promptTokens: event.promptTokens ?? null,
+      durationMs: event.durationMs ?? null,
+      finishReason: event.finishReason ?? null,
+      error: event.stage === "error" ? (event.error ?? "error") : null,
+    });
+  }
+  emitAgentDebugEvent(context, event);
 }
 
 function agentDebugBase(
