@@ -870,6 +870,9 @@ export async function registerDryRunRoute(app: FastifyInstance) {
             typeof body.regenerateMessageId === "string" && body.regenerateMessageId.trim()
               ? body.regenerateMessageId
               : null,
+          regenerateMessageRole: regenerateMessageId
+            ? allChatMessages.find((message) => message.id === regenerateMessageId)?.role
+            : null,
           userMessage,
           generationGuide: typeof body.generationGuide === "string" ? body.generationGuide : null,
           generationGuideSource:
