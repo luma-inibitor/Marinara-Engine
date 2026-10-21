@@ -499,6 +499,9 @@ export async function prepareDryRun(
           typeof body.regenerateMessageId === "string" && body.regenerateMessageId.trim()
             ? body.regenerateMessageId
             : null,
+        regenerateMessageRole: regenerateMessageId
+          ? allChatMessages.find((message) => message.id === regenerateMessageId)?.role
+          : null,
         userMessage,
         generationGuide,
         generationGuideSource,
