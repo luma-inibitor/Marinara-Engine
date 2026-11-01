@@ -2055,8 +2055,8 @@ export async function chatsRoutes(app: FastifyInstance) {
     return { deleted };
   });
 
-  // Edit message content
-  app.patch<{ Params: { chatId: string; messageId: string } }>(
+  // Edit message content. `?swipeIndex=` edits that swipe; without it, or on the shown swipe, the edit goes to the message.
+  app.patch<{ Params: { chatId: string; messageId: string }; Querystring: { swipeIndex?: string } }>(
     "/:chatId/messages/:messageId",
     { config: { rateLimit: MESSAGE_EDIT_RATE_LIMIT } },
     async (req, reply) => {
@@ -2079,6 +2079,18 @@ export async function chatsRoutes(app: FastifyInstance) {
         if (!chat || !isHomeProfessorMariChat(chat) || message?.chatId !== chat.id || message.role !== "user") {
           return notFound(reply, "Professor Mari message not found");
         }
+      }
+      const swipeIndex = req.query.swipeIndex === undefined ? undefined : Number(req.query.swipeIndex);
+      if (swipeIndex !== undefined && (!Number.isSafeInteger(swipeIndex) || swipeIndex < 0))
+        return reply.status(400).send({ error: "Invalid swipe index" });
+      if (swipeIndex !== undefined) {
+        const message = await storage.getMessage(req.params.messageId);
+        if (!message || message.chatId !== req.params.chatId) return notFound(reply, "Message not found");
+        const edited = await storage.updateInactiveSwipeContent(req.params.messageId, swipeIndex, content, {
+          authored: true,
+        });
+        if (!edited) return notFound(reply, "Swipe not found");
+        if (edited !== "active") return edited;
       }
       const updated = await storage.updateMessageContent(req.params.messageId, content, {
         authored: true,
