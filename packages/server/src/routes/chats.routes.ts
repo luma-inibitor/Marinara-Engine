@@ -2038,43 +2038,58 @@ export async function chatsRoutes(app: FastifyInstance) {
     return { deleted };
   });
 
-  // Edit message content
-  app.patch<{ Params: { chatId: string; messageId: string } }>("/:chatId/messages/:messageId", async (req, reply) => {
-    const { content, mariPresetId, mariReplyIds } = req.body as {
-      content: string;
-      mariPresetId?: unknown;
-      mariReplyIds?: unknown;
-    };
-    if (typeof content !== "string") return reply.status(400).send({ error: "content is required" });
-    const preset = MARI_PRESET_IDS.find((id) => id === mariPresetId);
-    if (mariPresetId !== undefined && !preset)
-      return reply.status(400).send({ error: "Unknown Professor Mari preset" });
-    const replies = mariReplyIdsSchema.optional().safeParse(mariReplyIds);
-    if (!replies.success || (replies.data && !preset))
-      return reply.status(400).send({ error: "Invalid Professor Mari replies" });
-    if (preset) {
-      if (!requirePrivilegedAccess(req, reply, { feature: "Professor Mari workspace" })) return;
-      const chat = await storage.getById(req.params.chatId);
-      const message = await storage.getMessage(req.params.messageId);
-      if (!chat || !isHomeProfessorMariChat(chat) || message?.chatId !== chat.id || message.role !== "user") {
-        return notFound(reply, "Professor Mari message not found");
+  // Edit message content. `?swipeIndex=` edits that swipe; without it, or on the shown swipe, the edit goes to the message.
+  app.patch<{ Params: { chatId: string; messageId: string }; Querystring: { swipeIndex?: string } }>(
+    "/:chatId/messages/:messageId",
+    async (req, reply) => {
+      const { content, mariPresetId, mariReplyIds } = req.body as {
+        content: string;
+        mariPresetId?: unknown;
+        mariReplyIds?: unknown;
+      };
+      if (typeof content !== "string") return reply.status(400).send({ error: "content is required" });
+      const preset = MARI_PRESET_IDS.find((id) => id === mariPresetId);
+      if (mariPresetId !== undefined && !preset)
+        return reply.status(400).send({ error: "Unknown Professor Mari preset" });
+      const replies = mariReplyIdsSchema.optional().safeParse(mariReplyIds);
+      if (!replies.success || (replies.data && !preset))
+        return reply.status(400).send({ error: "Invalid Professor Mari replies" });
+      if (preset) {
+        if (!requirePrivilegedAccess(req, reply, { feature: "Professor Mari workspace" })) return;
+        const chat = await storage.getById(req.params.chatId);
+        const message = await storage.getMessage(req.params.messageId);
+        if (!chat || !isHomeProfessorMariChat(chat) || message?.chatId !== chat.id || message.role !== "user") {
+          return notFound(reply, "Professor Mari message not found");
+        }
       }
-    }
-    const updated = await storage.updateMessageContent(req.params.messageId, content, {
-      authored: true,
-      mariPresetId: preset,
-      mariReplyIds: replies.data,
-    });
-    if (!updated && replies.data)
-      return reply.status(409).send({ error: "The Professor Mari turn changed before the edit was saved." });
-    if (!updated) return notFound(reply, "Message not found");
-    // An edited /dm reply edits its "Text from" card in the story too.
-    if (updated.role === "assistant") {
-      const syncedStoryChatId = await syncReplyCardToShownSwipe(req.params.chatId, req.params.messageId);
-      if (syncedStoryChatId) return { ...updated, syncedStoryChatId };
-    }
-    return updated;
-  });
+      const swipeIndex = req.query.swipeIndex === undefined ? undefined : Number(req.query.swipeIndex);
+      if (swipeIndex !== undefined && (!Number.isSafeInteger(swipeIndex) || swipeIndex < 0))
+        return reply.status(400).send({ error: "Invalid swipe index" });
+      if (swipeIndex !== undefined) {
+        const message = await storage.getMessage(req.params.messageId);
+        if (!message || message.chatId !== req.params.chatId) return notFound(reply, "Message not found");
+        const edited = await storage.updateInactiveSwipeContent(req.params.messageId, swipeIndex, content, {
+          authored: true,
+        });
+        if (!edited) return notFound(reply, "Swipe not found");
+        if (edited !== "active") return edited;
+      }
+      const updated = await storage.updateMessageContent(req.params.messageId, content, {
+        authored: true,
+        mariPresetId: preset,
+        mariReplyIds: replies.data,
+      });
+      if (!updated && replies.data)
+        return reply.status(409).send({ error: "The Professor Mari turn changed before the edit was saved." });
+      if (!updated) return notFound(reply, "Message not found");
+      // An edited /dm reply edits its "Text from" card in the story too.
+      if (updated.role === "assistant") {
+        const syncedStoryChatId = await syncReplyCardToShownSwipe(req.params.chatId, req.params.messageId);
+        if (syncedStoryChatId) return { ...updated, syncedStoryChatId };
+      }
+      return updated;
+    },
+  );
 
   // Restore a command-owned cut only while both response and target still match its receipt.
   app.post<{ Params: { chatId: string; messageId: string } }>(
