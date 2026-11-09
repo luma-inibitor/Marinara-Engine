@@ -159,6 +159,7 @@ import { saveRoomGameReply } from "../multiplayer/pending-game-reply.js";
 import { saveGeneratedReply } from "../../routes/generate/save-generated-reply.js";
 import { buildGenerationInfoExtra } from "../../routes/generate/saved-message-extra.js";
 import { addsVisibleText, runToolRounds } from "../../routes/generate/tool-rounds.js";
+import { pruneStaleGenerationRecords } from "../../routes/generate/prune-generation-records.js";
 import type { input as SchemaInput } from "zod";
 import { errorMessageWithCause } from "../../utils/error-reason.js";
 import { readChatMetadataSecret } from "../../utils/stored-secrets.js";
@@ -13471,27 +13472,8 @@ export function createGenerationRunner(
               }
             }
 
-            // Evict cachedPrompt from older messages to save storage (keep last 2 assistant msgs).
-            // Reuse the already-fetched message objects (they carry `extra`) rather than a
-            // per-id chats.getMessage — the latter is a full table scan each in the file-native
-            // store, which made this loop O(n^2) in total chat size (#3402). Only messages that
-            // still hold a cachedPrompt need the (bounded) update + swipe cleanup.
-            const allMsgs = await chats.listMessages(input.chatId);
-            const staleAssistants = allMsgs.filter((m) => m.role === "assistant").slice(0, -2);
-            for (const staleMsg of staleAssistants) {
-              const staleExtra =
-                typeof staleMsg.extra === "string" ? JSON.parse(staleMsg.extra) : (staleMsg.extra ?? {});
-              if (!staleExtra.cachedPrompt) continue;
-              await chats.updateMessageExtra(staleMsg.id, { cachedPrompt: null });
-              // Also clean swipes
-              const swipes = await chats.getSwipes(staleMsg.id);
-              for (const sw of swipes) {
-                const swExtra = typeof sw.extra === "string" ? JSON.parse(sw.extra) : (sw.extra ?? {});
-                if (swExtra.cachedPrompt) {
-                  await chats.updateSwipeExtra(staleMsg.id, sw.index, { cachedPrompt: null });
-                }
-              }
-            }
+            // Older messages drop the prompt and memory snapshot they were generated with, impersonations included.
+            await pruneStaleGenerationRecords(chats, input.chatId);
           }
 
           // Mirror character response to Discord (fire-and-forget, skip regens/swipes)
