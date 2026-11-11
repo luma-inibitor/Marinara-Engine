@@ -644,6 +644,7 @@ import {
   suppressesReferencePromptLine,
   mergeIllustratorNegativePrompt,
   illustratorPromptTemplateOwnsComposition,
+  illustratorReferenceMatchText,
   resolveIllustratorCharacterReferences,
 } from "../../routes/generate/illustrator-references.js";
 import {
@@ -16490,13 +16491,12 @@ export function createGenerationRunner(
                         personaGallery,
                         ...illustratorCast(),
                         requestedNames: illCharacters.filter((name): name is string => typeof name === "string"),
-                        promptText: [
+                        promptText: illustratorReferenceMatchText(illCharacters, imagePrompt, [
                           currentUserInputContent() ?? "",
-                          imagePrompt,
                           style,
                           typeof illData.reason === "string" ? illData.reason : "",
                           completedResponse,
-                        ].join("\n"),
+                        ]),
                         fallbackToChatCharacters: false,
                         includeReferenceImages: useAvatarRefs,
                         includePersonaWhenMentionedInPrompt: false,
