@@ -1,0 +1,23 @@
+{
+  "baseRef": "upstream/staging",
+  "baseCommit": "8208f762255e6ff3b0573d8e7147bc02f60ed78d",
+  "baseBranch": "staging",
+  "patches": {
+    "patch/fork-upstream-diagnostics": "11bfb57d112a2e02f6d2163e44e6b64099eb0ca7",
+    "patch/ambient-sky": "6abd6863f549e98db8d778b90beb42917d7519ba",
+    "patch/game-widget-tags-persist": "122917e02e80b22674a56ed23323eb6171c9bea4",
+    "patch/game-weather-during-generation": "6db2d754674157f4d92c8dcf4bb79c44c87227bb",
+    "patch/rp-weather-while-typing": "e65b5f488dff405ee7f008800d1098918a22c84f",
+    "patch/request-telemetry": "937d5e252f5693082312b52e22fc23c2ebed9ed5",
+    "patch/impersonate-lore-trigger": "91205aaaa8d394bc4a0ead85977a3bed210aae3f",
+    "patch/keeper-review-ui": "ecac97ac9fea19bbd4b91e19b849febfea66525a",
+    "patch/android-remote-server": "f4ee0f136efca3518fd380aba8a6102aa9d93614",
+    "patch/advanced-memory-yield-and-cache": "7f98ad0efe5537a5bd7258d7000bdeac1a250780",
+    "patch/swipe-edit-target": "b6fe11a089c5242da3e9531331b587ad9aa8f38b",
+    "patch/generation-record-pruning": "5d937f08201efc18dcc6db38e90c932dc54122e2",
+    "patch/illustrator-visible-references": "15a839f564d4e52ebc0dc5651b72d3d10b068514",
+    "patch/provider-error-raw": "00da96016fcc349ee6fb2f3855b769c131e35a13",
+    "patch/fork-tooling": "35c2172137061bb027ac26b3536a295a37708d37"
+  },
+  "replaces": "5da37527fa873cdfc63b413f79b269188594c057"
+}
