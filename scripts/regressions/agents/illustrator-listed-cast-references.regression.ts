@@ -37,8 +37,11 @@ assert.deepEqual(
 assert.equal(illustratorReferenceMatchText(["  ", 3], prompt, ["user", "reply"]), `user\n${prompt}\nreply`);
 assert.equal(illustratorReferenceMatchText(["Julian"], prompt, ["user", "reply"]), prompt);
 
-for (const route of ["generate.routes.ts", "generate/retry-agents-route.ts"]) {
-  const source = readFileSync(new URL(`../../../packages/server/src/routes/${route}`, import.meta.url), "utf8");
-  assert.match(source, /promptText: illustratorReferenceMatchText\(illCharacters, imagePrompt,/, route);
+for (const file of ["run-generation.ts", "agent-retry/retry-agent-effects.ts"]) {
+  const source = readFileSync(
+    new URL(`../../../packages/server/src/services/generation/${file}`, import.meta.url),
+    "utf8",
+  );
+  assert.match(source, /promptText: illustratorReferenceMatchText\((?:pickedCast \?\? )?illCharacters, imagePrompt,/, file);
 }
 console.log("illustrator-listed-cast-references: ok");
