@@ -13,7 +13,6 @@ const SERVER_ROOT = resolve(__dirname, "../..");
 const MONOREPO_ROOT = resolve(SERVER_ROOT, "../..");
 const BUILD_META_PATH = resolve(__dirname, "build-meta.json");
 const COMMIT_LENGTH = 12;
-const GIT_TIMEOUT_MS = 5_000;
 // Ordered by preference; the candidate whose merge base leaves the fewest local
 // commits wins, so a stock checkout of `main` is not mistaken for a fork of
 // `staging` (and vice versa).
@@ -212,13 +211,7 @@ export function getBuildLabel() {
 
 function git(...args: string[]) {
   try {
-    const stdout = execFileSync("git", args, {
-      cwd: MONOREPO_ROOT,
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "ignore"],
-      timeout: GIT_TIMEOUT_MS,
-    });
-    return stdout.trim() || null;
+    return gitOutputSync(args, MONOREPO_ROOT).trim() || null;
   } catch {
     return null;
   }
@@ -227,11 +220,7 @@ function git(...args: string[]) {
 /** For git commands that answer through their exit status rather than stdout. */
 function gitOk(...args: string[]) {
   try {
-    execFileSync("git", args, {
-      cwd: MONOREPO_ROOT,
-      stdio: "ignore",
-      timeout: GIT_TIMEOUT_MS,
-    });
+    gitOutputSync(args, MONOREPO_ROOT);
     return true;
   } catch {
     return false;
@@ -274,11 +263,11 @@ export function parseForkBaseStamp(value: unknown): { baseRef: string; baseCommi
 }
 
 function readForkBaseStamp() {
-  if (!existsSync(FORK_BASE_STAMP_PATH)) return null;
+  if (!pathExists(FORK_BASE_STAMP_PATH)) return null;
 
   let stamp: { baseRef: string; baseCommit: string } | null;
   try {
-    stamp = parseForkBaseStamp(parseJson(readFileSync(FORK_BASE_STAMP_PATH, "utf8")));
+    stamp = parseForkBaseStamp(parseJson(readTextFileSync(FORK_BASE_STAMP_PATH)));
   } catch {
     return null;
   }
@@ -322,7 +311,7 @@ function searchMergeBase() {
 }
 
 function probeForkInfo(): ForkInfo | null {
-  if (!existsSync(resolve(MONOREPO_ROOT, ".git"))) return null;
+  if (!pathExists(resolve(MONOREPO_ROOT, ".git"))) return null;
   if (!git("rev-parse", "HEAD")) return null;
 
   const best = resolveStampedBase() ?? searchMergeBase();
