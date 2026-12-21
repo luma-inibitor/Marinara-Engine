@@ -128,6 +128,7 @@ Quick reference: the live delta vs. stock is `git diff staging...luma/staging`.
 - **Upstream status:** Not yet submitted (candidate). Server only; no client change.
 - **Validation:** `pnpm check`; the new `swipe-edit-target` lane; `message-edit-delete-races`.
 - **Staging rebase note (2026-12-18, 6119f26c0):** upstream's edit route now also takes Professor Mari presets and syncs an edited `/dm` reply's story card, which conflicted in `chats.routes.ts`. Resolution: upstream's handler, with the swipe branch after the Professor Mari checks and before the normal edit. `parseExtraRecord` is now upstream's `parseJsonRecord`.
+- **Staging rebase note (2026-12-21, d8ad7c7b5):** upstream e42cf67de declared a rate limit on the message edit route, which conflicted with the patch's route signature. Resolution: upstream's `MESSAGE_EDIT_RATE_LIMIT` config, with the patch's `swipeIndex` query type and branch.
 - **Touches:** `packages/server/src/routes/chats.routes.ts`, `packages/server/src/services/storage/chats.storage.ts`, `scripts/regressions/chat/swipe-edit-target.regression.ts`.
 
 ### `patch/generation-record-pruning`
