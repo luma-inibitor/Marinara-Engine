@@ -30,14 +30,18 @@ COPY packages/shared/ packages/shared/
 COPY packages/server/ packages/server/
 COPY packages/client/ packages/client/
 
-# Build everything: shared → server + client in parallel
+# Build everything: shared → server → client
 # Increase heap for ARM64 emulation (QEMU) where memory pressure is high
 ENV NODE_OPTIONS="--max-old-space-size=4096"
 # Declared here, not at the top: a build ARG that changes every commit invalidates every later layer,
-# including the dependency install. It must stay above `pnpm build`, whose client bundle reads BUILD_COMMIT.
+# including the dependency install. It must stay above the build, whose client bundle reads BUILD_COMMIT.
 ARG BUILD_COMMIT
 ARG BUILD_BRANCH
-RUN pnpm build
+# One type-check at a time: server and client together outgrow a 5 GiB builder.
+RUN pnpm clean:stale-client && \
+    pnpm build:shared && \
+    pnpm --filter @marinara-engine/server build && \
+    pnpm --filter @marinara-engine/client build
 
 # Bake the git ref into build-meta.json because the runtime image has no .git directory.
 # __dirname in build-info.js resolves to packages/server/dist/config/
