@@ -13,15 +13,15 @@ for (const dockerfile of ["Dockerfile", "Dockerfile.lite"]) {
   assert.match(dockerSource, /meta\.branch = process\.env\.BUILD_BRANCH/u);
 }
 {
-  // The client bundle reads BUILD_COMMIT during `pnpm build`; the ARG must precede it but follow the dependency
+  // The client bundle reads BUILD_COMMIT during the build; the ARG must precede it but follow the dependency
   // install, since a per-commit ARG invalidates every later layer.
   const dockerSource = readFileSync(join(REPOSITORY_ROOT, "Dockerfile"), "utf8");
   const installAt = dockerSource.indexOf("pnpm install --frozen-lockfile");
   const argAt = dockerSource.search(/^ARG BUILD_COMMIT$/mu);
-  const buildAt = dockerSource.search(/^RUN pnpm build$/mu);
+  const buildAt = dockerSource.search(/^RUN pnpm clean:stale-client && \\$/mu);
   assert.ok(
     installAt >= 0 && installAt < argAt && argAt < buildAt,
-    "Dockerfile must declare ARG BUILD_COMMIT between the dependency install and `pnpm build`",
+    "Dockerfile must declare ARG BUILD_COMMIT between the dependency install and the build",
   );
 }
 for (const workflow of ["build-container.yml", "build-container-lite.yml"]) {
