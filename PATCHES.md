@@ -161,6 +161,14 @@ Quick reference: the live delta vs. stock is `git diff staging...luma/staging`.
 - **Staging rebase note (2026-12-13, fa8309488):** upstream moved `sanitizeApiError()` from `base-provider.ts` to `sanitize-api-error.ts`. Resolution: the patch's change moved to the new file.
 - **Touches:** `packages/server/src/services/llm/sanitize-api-error.ts`, `scripts/regressions/connections/gateway-provider-error.regression.ts`.
 
+### `patch/docker-sequential-build`
+
+- **What:** The Dockerfile builds shared, then the server, then the client. Stock runs `pnpm build`, which builds the server and the client at the same time.
+- **Why forked:** Beebox builds images in a buildx builder capped at 5 GiB. The two type-checks together had grown to fill it: 4.2 to 4.4 GiB of process memory on 2026-12-16 and 12-18, then 4.8 GiB on 2026-12-21, when page cache fell to nearly zero, memory pressure passed `marinara-guard`'s limit and the guard killed the builder. One at a time, the type-checks peak well under the cap.
+- **Upstream status:** Not submitted. It trades some build time for memory, which only matters on small builders.
+- **Validation:** the `server/container-build-metadata` lane, whose check for the build line changed with it; the same four commands under `MARINARA_NODE_MEMORY=5g tools/fork/in-node.sh`.
+- **Touches:** `Dockerfile`, `scripts/regressions/server/container-build-metadata.regression.ts`.
+
 ## Retired patches
 
 ### `patch/openrouter-gemini-cache-breakpoint` — retired on the 2026-11-23 sync
