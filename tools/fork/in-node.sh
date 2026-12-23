@@ -43,6 +43,9 @@ cpus="${MARINARA_NODE_CPUS:-1-3}"
 # `pnpm check` runs all its lanes at once unless MARINARA_CHECK_JOBS caps them;
 # at once they outgrew the memory left beside the live server (2026-11-08).
 check_jobs="${MARINARA_CHECK_JOBS:-1}"
+# Inside the 6 GiB cap, Node limits its heap to about 2.2 GiB, and upstream's
+# web-features check holds 2.1 GiB live, so it ran out of heap (2026-12-23).
+heap="${MARINARA_NODE_HEAP_MB:-3072}"
 # label=disable: on SELinux hosts, read the bind mounts without relabeling them
 # (:Z would permanently relabel the checkout).
 exec docker run --rm -i $([ -t 0 ] && echo -t) \
@@ -51,6 +54,7 @@ exec docker run --rm -i $([ -t 0 ] && echo -t) \
   --user "$(id -u):$(id -g)" \
   --security-opt label=disable \
   -e HOME=/cache -e CI=true -e COREPACK_ENABLE_DOWNLOAD_PROMPT=0 -e MARINARA_CHECK_JOBS="$check_jobs" \
+  -e NODE_OPTIONS="--max-old-space-size=$heap" \
   -v "$cache:/cache" "${mounts[@]}" -w "$workdir" \
   "$image" \
   bash -c 'corepack enable --install-directory /cache/bin && PATH=/cache/bin:$PATH exec "$@"' in-node "$@"
