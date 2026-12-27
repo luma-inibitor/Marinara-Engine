@@ -38,12 +38,7 @@ type RateMessage = { type: "rate"; frameMs: number };
 type ConfigMessage = { type: "config"; config: WeatherRenderConfig; moonPhase: number };
 type TuningMessage = { type: "tuning"; tuning: WeatherEffectTuning };
 type WeatherWorkerMessage =
-  | InitMessage
-  | ResizeMessage
-  | VisibilityMessage
-  | RateMessage
-  | ConfigMessage
-  | TuningMessage;
+  InitMessage | ResizeMessage | VisibilityMessage | RateMessage | ConfigMessage | TuningMessage;
 
 const FIREFLY_COUNT = 10;
 
