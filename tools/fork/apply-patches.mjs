@@ -171,7 +171,7 @@ if (opts.fetch) {
   step("Fetching upstream, origin and mirrors");
   if (!gitOk("remote", "get-url", "upstream"))
     die("No 'upstream' remote. Add it: git remote add upstream https://github.com/Pasta-Devs/Marinara-Engine");
-  if (!gitOk("fetch", "upstream")) die("Fetch from upstream failed.");
+  if (!gitOk("fetch", "upstream", "--prune")) die("Fetch from upstream failed.");
   if (!gitOk("remote", "get-url", "origin")) die("No 'origin' remote.");
   if (!gitOk("fetch", "origin", "--prune")) die("Fetch from origin failed.");
   // Fetch the mirrors now too. push-sync.sh pushes to them with --force-if-includes,
