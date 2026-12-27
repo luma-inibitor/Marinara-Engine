@@ -101,7 +101,7 @@ To enable or disable a patch, edit `tools/fork/patches.list` and re-run. Order m
 <summary>The same thing by hand</summary>
 
 ```sh
-git fetch upstream
+git fetch upstream --prune          # a stale tracking ref can block new branch names
 git fetch origin --prune            # NEVER skip this: syncing from stale refs drops pushed work
 
 # 1. Refresh the pristine mirrors

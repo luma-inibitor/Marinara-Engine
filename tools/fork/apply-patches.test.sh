@@ -10,6 +10,7 @@
 #   T3  hotfix commit only on origin/<integration> -> audit hard stop; --skip-audit proceeds
 #   T4  CHANGELOG-only conflict auto-resolved during rebase
 #   T5  upstream adopts a patch
+#   T6  upstream replaces branch `refactor` with `refactor/x` -> fetch prunes and succeeds
 #   P1-P3  push-sync.mjs: push to origin + mirror; refuse a stale rebuild; refuse mirror-only work
 set -euo pipefail
 SCRIPT="${1:-$(cd "$(dirname "$0")" && pwd)/apply-patches.mjs}"
@@ -112,6 +113,14 @@ cd "$WORK/clone"
 if node "$SCRIPT" --base upstream/staging >"$WORK/t5.log" 2>&1; then report 0 "run succeeds"; else report 1 "run succeeds"; sed -n '1,60p' "$WORK/t5.log"; fi
 grep -q "EMPTY" "$WORK/t5.log" && report 0 "patch/one reported EMPTY (adopted)" || report 1 "patch/one reported EMPTY (adopted)"
 [ "$(git show luma/staging:feature-a.txt)" = "A1" ] && report 0 "feature A present via upstream" || report 1 "feature A present via upstream"
+
+echo "== T6: a deleted upstream branch does not block a new one nested under its name =="
+build_fixture
+git -C "$WORK/up.git" branch refactor staging
+cd "$WORK/clone"; git fetch -q upstream
+git -C "$WORK/up.git" branch -D refactor >/dev/null; git -C "$WORK/up.git" branch refactor/x staging
+if node "$SCRIPT" --base upstream/staging >"$WORK/t6.log" 2>&1; then report 0 "run succeeds"; else report 1 "run succeeds"; sed -n '1,40p' "$WORK/t6.log"; fi
+git rev-parse -q --verify upstream/refactor/x >/dev/null && report 0 "nested branch fetched" || report 1 "nested branch fetched"
 
 PUSH="$(dirname "$SCRIPT")/push-sync.mjs"
 add_mirror(){ # a second remote seeded with origin's branches, registered as a fork mirror
