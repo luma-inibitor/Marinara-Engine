@@ -18,6 +18,30 @@ import {
   type WeatherRenderConfig,
 } from "../../../packages/client/src/lib/weather-renderer.js";
 
+// The ambient sky draws its stars, clouds and rays into canvases of its own, which Node lacks. They stay silent here.
+(globalThis as Record<string, unknown>).OffscreenCanvas ??= class {
+  constructor(
+    public width = 0,
+    public height = 0,
+  ) {}
+  getContext() {
+    return new Proxy({} as Record<string, unknown>, {
+      get: (target, key: string) =>
+        key in target ? target[key] : () => (key.startsWith("create") ? { addColorStop() {} } : undefined),
+    });
+  }
+};
+
+/** A gradient that reads as its first colour. */
+const gradient = () => {
+  let first = "";
+  return { addColorStop: (_at: number, color: string) => void (first ||= color), toString: () => first };
+};
+
+const withMood = (config: WeatherRenderConfig, mood: Partial<WeatherRenderConfig["mood"]>): WeatherRenderConfig => ({
+  ...config,
+  mood: { ...config.mood, ...mood },
+});
 const indoorRain = shelterWeatherRenderConfig(resolve("rain", "night"), "indoors");
 
 /** A worker of its own, on a clock that stands still between two calls of `run`. */
@@ -41,10 +65,10 @@ async function startWorker(name: string) {
           flash = false;
         };
       }
-      if (key === "fillRect") return () => void (flash ||= String(target.fillStyle).startsWith("rgba(220,230,255,"));
+      if (key === "fillRect") return () => void (flash ||= String(target.fillStyle).startsWith("rgba(225,232,255,"));
       // A drop of rain is one line, and it starts where the drop is.
       if (key === "moveTo") return (x: number, y: number) => void rain.push({ x, y });
-      if (key.startsWith("create")) return () => ({ addColorStop() {} });
+      if (key.startsWith("create")) return gradient;
       return () => {};
     },
   });
@@ -126,21 +150,26 @@ await runNamedCases([
         ["a painted clear day", paintedWeatherRenderConfig(resolve("clear", "14:00"), "outdoors"), true],
         ["a painted fog at noon", paintedWeatherRenderConfig(resolve("fog", "noon"), "outdoors"), true],
         ["a painted room whose windows show an aurora", stillPaintedSky(resolve("aurora", "night")), true],
-        ["a sun that is not drawn, as in Game", resolve(null, "noon"), false],
-        ["a sun without rays", { ...resolve(null, "noon"), sunRays: false }, true],
-        ["the moon alone", { ...resolve(null, "night"), addStars: false, addFireflies: false }, true],
+        ["a sun that is not drawn, without clouds", withMood(resolve(null, "noon"), { cloudiness: 0 }), false],
+        [
+          "the moon alone",
+          withMood({ ...resolve(null, "night"), addFireflies: false }, { cloudiness: 0, starIntensity: 0 }),
+          true,
+        ],
       ];
       const moving: [string, WeatherRenderConfig, boolean][] = [
         ["rain", resolve("rain", "noon"), true],
         ["painted rain outdoors", paintedWeatherRenderConfig(resolve("rain", "noon"), "outdoors"), true],
         ["fireflies at dusk", resolve(null, "dusk"), false],
-        ["stars", { ...resolve(null, "night"), addFireflies: false }, false],
+        ["stars", withMood({ ...resolve(null, "night"), addFireflies: false }, { cloudiness: 0 }), false],
+        ["clouds over a sun that is not drawn, as in Game", resolve("cloudy", "noon"), false],
+        ["fog banks", withMood({ ...resolve("fog", "noon"), count: 0 }, { cloudiness: 0 }), false],
         [
           "a thunderstorm seen from indoors",
           shelterWeatherRenderConfig(resolve("thunderstorm", "noon"), "indoors"),
           true,
         ],
-        ["a sun with rays", resolve(null, "noon"), true],
+        ["the sun", withMood(resolve(null, "noon"), { cloudiness: 0 }), true],
       ];
       for (const [what, config, celestial] of still) assert.equal(weatherPictureMoves(config, celestial), false, what);
       for (const [what, config, celestial] of moving) assert.equal(weatherPictureMoves(config, celestial), true, what);
@@ -166,6 +195,27 @@ await runNamedCases([
       worker.restartGraphics();
       worker.run(5_000);
       assert.equal(worker.draws(), 5, "once more when the browser's graphics process restarted and emptied the canvas");
+    },
+  },
+  {
+    name: "a still picture wakes for new weather, fades into it, and rests again",
+    run: async () => {
+      const worker = await startWorker("wake");
+      worker.show(indoorRain);
+      worker.run(5_000);
+      assert.equal(worker.draws(), 1, "at rest");
+      const indoorDusk = shelterWeatherRenderConfig(resolve(null, "dusk"), "indoors");
+      worker.send({ type: "config", config: indoorDusk, moonPhase: 0.5 });
+      assert.ok(worker.run(5_000) > 30, "the crossfade is drawn");
+      assert.equal(worker.run(5_000), 0, "at rest once it is over");
+      worker.send({ type: "tuning", tuning: { sky: 1.5 } });
+      assert.equal(worker.run(5_000), 1, "once more for a changed setting");
+      worker.send({ type: "config", config: resolve("rain", "noon"), moonPhase: 0.5 });
+      worker.run(5_000);
+      assert.ok(Math.abs(worker.run(1_000) - 30) <= 1, "rain keeps falling");
+      worker.send({ type: "config", config: indoorRain, moonPhase: 0.5 });
+      worker.run(10_000);
+      assert.equal(worker.run(5_000), 0, "at rest once the last drops are gone");
     },
   },
   {
