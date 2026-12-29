@@ -20134,6 +20134,7 @@
   "ui.modals.lorebookapprovalreview.addedKey": "+ {{key}}",
   "ui.modals.lorebookapprovalreview.addedLines_one": "+1 line",
   "ui.modals.lorebookapprovalreview.addedLines_other": "+{{count}} lines",
+  "ui.modals.lorebookapprovalreview.content": "Content",
   "ui.modals.lorebookapprovalreview.copyFailed": "Couldn't copy to the clipboard",
   "ui.modals.lorebookapprovalreview.count_appended_one": "{{count}} appended",
   "ui.modals.lorebookapprovalreview.count_appended_other": "{{count}} appended",

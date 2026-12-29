@@ -589,11 +589,7 @@ export function LorebookApprovalReview({
                       )}
                       <label className="flex flex-col gap-1">
                         <span className="text-[0.625rem] font-semibold uppercase text-[var(--muted-foreground)]">
-                          {localizeUi(
-                            classification.action === "appended"
-                              ? "ui.chat.mariediteasyviewer.content"
-                              : "ui.chat.mariediteasyviewer.content",
-                          )}
+                          {localizeUi("ui.modals.lorebookapprovalreview.content")}
                         </span>
                         <textarea
                           value={body}
